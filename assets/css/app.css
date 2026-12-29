@@ -571,3 +571,10 @@ table.app-datatable > tbody > tr.child span.dtr-data { flex: 1 1 10rem; min-widt
 .auth-or { display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0; color: var(--bs-secondary-color); font-size: .85rem; }
 .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--bs-border-color); }
 .btn-google { padding-top: .72rem; padding-bottom: .72rem; }
+
+/* ---- API documentation (/api/docs) -------------------------------------- */
+.api-code { padding: .85rem 1rem; margin-bottom: 1rem; font-size: .8125rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color-translucent); border-radius: var(--bs-border-radius); max-height: 28rem; overflow: auto; }
+.api-endpoint > summary { cursor: pointer; list-style: none; }
+.api-endpoint > summary::-webkit-details-marker { display: none; }
+#api-docs section { scroll-margin-top: 1rem; }
+@media (min-width: 992px) { .api-toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; } }

@@ -21,6 +21,7 @@ If you've ever done a fresh CodeIgniter 3 install on PHP 8.2+ and immediately se
 - [Roles & permissions](#roles--permissions)
 - [Tables (DataTables, server-side)](#tables-datatables-server-side)
 - [CRUD generator](#crud-generator)
+- [REST API generator](#rest-api-generator)
 - [Menu builder & page builder](#menu-builder--page-builder)
 - [Login security & audit log](#login-security--audit-log)
 - [Exports](#exports)
@@ -46,6 +47,7 @@ If you've ever done a fresh CodeIgniter 3 install on PHP 8.2+ and immediately se
 | **Bootstrap 5 template & theming** | Public, auth, and admin layouts (Bootstrap 5.3, Bootstrap Icons, SweetAlert2 — all vendored, no CDN). An admin **Settings** page controls the primary/secondary colors, light/dark/auto mode, corner roundness, font, sidebar and navbar style, app name and logo — stored in the database, with a live preview. |
 | **Roles & permissions (RBAC)** | Create, edit and delete roles from the admin UI, and tick which permissions each one holds. Permissions are declared per module (`module.action`) and checked with `can()` / `require_permission()`. `super_admin` is the built-in top role: every permission, can't be edited, deleted or created again. |
 | **CRUD generator** | Admin → Generator (super admin) turns a form into a working module: a table, a server-side list, add/edit in a modal, delete, per-module permissions and a menu entry. Choose which of add / edit / delete the module has, per-field validation, uploads with compression, and optional CSV / Excel / PDF export. |
+| **REST API generator** | Tick what a generated module offers over the API and it has JSON endpoints, API keys with their own limits, and documentation with examples and a "Try it" form at `/api/docs` (plus OpenAPI for Postman). |
 | **Server-side DataTables** | Search, sort and paging happen in SQL, mobile first, counting capped for big tables. One helper for every list. |
 | **Login security & audit log** | 5 wrong passwords block the IP address and the account for 1 hour, 3 blocks in a row for 1 day; admins (or the console) lift blocks. Every add / edit / delete, sign-in and block is written to a read-only audit log with the content, secrets hidden. |
 | **Accounts & e-mail** | Optional e-mail verification, "Forgot password?" and Sign in with Google (OpenID Connect with PKCE), all off until switched on in Settings. One-time links are random and stored hashed. |
@@ -153,6 +155,7 @@ application/
     Rbac                          — current role, permission checks, role/user data access
     Datatable                      — server-side DataTables (paging, search, sort, export chunks)
     Crud_store, Crud_rules         — the CRUD generator's storage and validation rules
+    Crud_records, Apikeys           — saving records (admin and API alike), API keys
     Loginguard, Ratelimiter        — login blocking, fixed-window rate limiting
     Audit                           — the audit log (created / updated / deleted / event)
     Mailer, Accountlinks, Usertokens — e-mail, the verification and reset links, their tokens
@@ -166,6 +169,7 @@ application/
     example/                       — working reference HMVC module, safe to delete
     auth/                            — register / login / logout, e-mail links (Account), Google (Google_auth)
     dashboard/, settings/, users/, roles/ — landing page, Settings, user list, roles + permission matrix
+    api/                                — REST API of the generated modules, API keys, /api/docs
     generator/, crud/                 — the CRUD generator (super admin) and the pages it makes (/admin/c/{key})
     security/, audit/                  — blocked IPs/users, audit log viewer
     menus/, pages/                      — menu builder, page builder
@@ -588,6 +592,36 @@ The starter is meant to grow into a large application, so these are built in rat
 - **Stateless app servers:** nothing else is kept on the server's disk besides the above (settings, roles, menus and modules live in the database).
 
 Not included (so you know): database read replicas / sharding, a job queue, S3 storage, and caching of settings/permissions (they are small queries on every request; role changes apply immediately because nothing is cached).
+
+## REST API generator
+
+Any module made with the [CRUD generator](#crud-generator) can also have a REST API, for a mobile app or another system. Nothing has an API until you ask for it:
+
+1. **Admin → Generator**, open a module (or make one) and tick **REST API**: Read, Add, Edit, Delete.
+2. **Admin → API → New key**: name the key, tick what it may do per module, and copy it. It is shown once; only its hash is stored.
+3. Open **`/api/docs`**. The documentation is generated from the module's fields, with a curl example for each endpoint and a form to try it. Change the module and the documentation changes with it.
+
+```bash
+curl https://example.com/api/v1/products -H 'Authorization: Bearer ak_...'
+```
+
+| Request | Does | Needs |
+|---|---|---|
+| `GET /api/v1/{module}` | list: `page`, `per_page`, `q`, `sort=-price,name`, `filter[field]=value` | Read |
+| `GET /api/v1/{module}/{id}` | one record | Read |
+| `POST /api/v1/{module}` | add | Add |
+| `PATCH /api/v1/{module}/{id}` | change the fields you send (`PUT` does the same) | Edit |
+| `POST /api/v1/{module}/{id}` | the same as `multipart/form-data`, for files | Edit |
+| `DELETE /api/v1/{module}/{id}` | delete | Delete |
+
+- **Same rules as the admin.** Validation, uploads and the audit log are shared (`Crud_records`); the log names the key. Password fields can be written but are never returned. All other fields are readable, also those hidden from the admin list.
+- **Two layers, like the CRUD permissions.** What the generator switches off is off for every key. Keys do not follow roles: a key reaches every record of the modules it is given, so only `super_admin` can make them.
+- **Limits.** Each key has its own requests per minute (60 by default) and an optional last day. With several servers set `CACHE_DRIVER=redis` so they count together.
+- **Documentation access.** Only super admins see `/api/docs` until you turn on Settings → REST API → *Public API documentation*. `/api/openapi` is the same as an OpenAPI 3.0 file, to import in Postman, Insomnia or a code generator.
+- **Errors** are always JSON: `{"status", "error", "message"}`, plus `"errors"` per field.
+- The key goes in `Authorization: Bearer` or `X-API-Key`, never in the address. There are no CORS headers, so web pages on another domain cannot call the API from the browser: a key in a public page would be readable by everyone. Call it from that site's server.
+
+Existing installs: run `php index.php console migrate` once, for the `api_keys` table.
 
 ## Menu builder & page builder
 

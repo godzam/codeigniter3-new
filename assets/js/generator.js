@@ -307,6 +307,15 @@
 		return f;
 	}
 
+	// The API can only offer what the module itself can do.
+	function syncApi() {
+		document.querySelectorAll('.g-action').forEach(function (action) {
+			document.getElementById('g-api-' + action.value).disabled = !action.checked;
+		});
+	}
+	document.querySelectorAll('.g-action').forEach(function (action) { action.addEventListener('change', syncApi); });
+	syncApi();
+
 	// Existing fields keep their order; the posted order is just the card order.
 	form.addEventListener('submit', function () {
 		document.getElementById('module-json').value = JSON.stringify({
@@ -316,6 +325,7 @@
 			icon: document.getElementById('g-icon').value,
 			actions: Array.prototype.map.call(document.querySelectorAll('.g-action:checked'), function (c) { return c.value; }),
 			export: Array.prototype.map.call(document.querySelectorAll('.g-export:checked'), function (c) { return c.value; }),
+			api: Array.prototype.map.call(document.querySelectorAll('.g-api:checked:not(:disabled)'), function (c) { return c.value; }),
 			fields: Array.prototype.map.call(holder.querySelectorAll('.g-field'), read)
 		});
 	});

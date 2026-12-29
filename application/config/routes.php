@@ -120,3 +120,14 @@ $route['admin/pages/edit/(\d+)'] = 'pages/pages/edit/$1';
 $route['admin/pages/delete/(\d+)'] = 'pages/pages/delete/$1';
 $route['page/([a-z0-9][a-z0-9-]{0,149})'] = 'pages/pages/view/$1';
 
+// ---- REST API of the generated modules (application/modules/api) -----------
+$route['api/v1/([a-z][a-z0-9_]*)'] = 'api/rest_api/collection/$1';
+$route['api/v1/([a-z][a-z0-9_]*)/(\d+)'] = 'api/rest_api/record/$1/$2';
+$route['api/v1(/.*)?'] = 'api/rest_api/missing';
+$route['api/docs'] = 'api/api_docs/index';
+$route['api/openapi'] = 'api/api_docs/openapi';
+$route['admin/api'] = 'api/api_access/index';
+$route['admin/api/data'] = 'api/api_access/data';
+$route['admin/api/create'] = 'api/api_access/create';
+$route['admin/api/edit/(\d+)'] = 'api/api_access/edit/$1';
+$route['admin/api/delete/(\d+)'] = 'api/api_access/delete/$1';

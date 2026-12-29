@@ -24,7 +24,8 @@ if (!function_exists('is_logged_in')) {
     {
         $CI = &get_instance();
 
-        return (bool) $CI->session->userdata('user_id');
+        // REST API requests have no session (config/autoload.php).
+        return isset($CI->session) && $CI->session->userdata('user_id');
     }
 }
 

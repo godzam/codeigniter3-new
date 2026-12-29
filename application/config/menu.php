@@ -40,4 +40,5 @@ $config['menu'] = array(
 	array('label' => 'Login security', 'icon' => 'bi-shield-exclamation', 'url' => 'admin/security', 'permission' => 'security.view'),
 	array('label' => 'Audit log', 'icon' => 'bi-clock-history', 'url' => 'admin/audit', 'permission' => 'audit.view'),
 	array('label' => 'Generator', 'icon' => 'bi-magic', 'url' => 'admin/generator', 'super_admin' => true),
+	array('label' => 'API', 'icon' => 'bi-braces', 'url' => 'admin/api', 'super_admin' => true),
 );

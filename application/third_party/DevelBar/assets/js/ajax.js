@@ -89,11 +89,6 @@ CIjs = (function () {
 
         var profilerCell = document.createElement('td');
         profilerCell.className = 'ci-ajax-profiler-url';
-        if ('' != request.profiler) {
-            profilerLink.textContent = 'profil';
-            profilerCell.appendChild(profilerCell);
-        }
-
         row.appendChild(profilerCell);
 
         row.className = 'ci-ajax-request ci-ajax-request-loading';
@@ -105,6 +100,9 @@ CIjs = (function () {
         var request = requestStack[index];
         pendingRequests--;
         var row = request.DOMNode;
+        if (!row || !row.children.length) {
+            return; // it started before the toolbar was on the page
+        }
         var methodCell = row.children[0];
         var statusCodeCell = row.children[1];
         var statusCodeElem = statusCodeCell.children[0];

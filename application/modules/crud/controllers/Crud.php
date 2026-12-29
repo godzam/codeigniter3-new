@@ -4,7 +4,6 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 use App\Crud\Definition;
 use App\Crud\FieldTypes;
-use App\Crud\RecordValidator;
 use App\Crud\Uploader;
 use App\DataTables\Params;
 use App\Export\Cell;
@@ -27,7 +26,7 @@ use App\Export\Exporter;
  *
  * @property Template $template
  * @property Crud_store $crud_store
- * @property Crud_rules $crud_rules
+ * @property Crud_records $crud_records
  * @property Audit $audit
  * @property Sharedcache $sharedcache
  * @property Datatable $datatable
@@ -42,7 +41,7 @@ class Crud extends MX_Controller
         parent::__construct();
         require_login();
         $this->load->helper('form');
-        $this->load->library('crud_rules');
+        $this->load->library('crud_records');
     }
 
     public function index($slug = '')
@@ -291,11 +290,9 @@ class Crud extends MX_Controller
 
         $id = (int) $this->input->post('id');
         $module = $this->module($slug, $id > 0 ? 'edit' : 'create');
-        $store = $this->crud_store;
-
         $existing = null;
         if ($id > 0) {
-            $existing = $store->find_record($module, $id);
+            $existing = $this->crud_store->find_record($module, $id);
             if (!$existing) {
                 $this->json(['ok' => false, 'message' => 'That record no longer exists.'], 404);
 
@@ -303,81 +300,18 @@ class Crud extends MX_Controller
             }
         }
 
-        // Which upload fields get a new file, or are cleared.
-        $uploads = [];
+        $remove = [];
         foreach ($module['fields'] as $f) {
-            if (!FieldTypes::isUpload($f['type'])) {
-                continue;
-            }
-            $file = $_FILES[$f['name']] ?? null;
-            if (is_array($file) && !is_array($file['error'] ?? null) && (int) $file['error'] !== UPLOAD_ERR_NO_FILE) {
-                $uploads[$f['name']] = 'new';
-            } elseif ($this->input->post($f['name'].'__remove')) {
-                $uploads[$f['name']] = 'remove';
+            if (FieldTypes::isUpload($f['type']) && $this->input->post($f['name'].'__remove')) {
+                $remove[] = $f['name'];
             }
         }
 
-        $result = RecordValidator::validate(
-            $module,
-            (array) $this->input->post(null, false),
-            $existing,
-            $uploads,
-            function ($field, $values) use ($store) {
-                return $store->existing_values($field, $values);
-            },
-            function ($column, $value, $ignoreId) use ($store, $module) {
-                return $store->value_taken($module, $column, $value, $ignoreId);
-            },
-            function ($field, $value, $input) use ($module) {
-                return $this->crud_rules->check($module, $field, $value, $input);
-            }
-        );
-        $values = $result['values'];
-        $errors = $result['errors'];
-
-        // Store new files only when everything else is fine.
-        $uploader = $store->uploader();
-        $stored = [];
-        if ($errors === []) {
-            foreach ($module['fields'] as $f) {
-                if (($uploads[$f['name']] ?? null) !== 'new') {
-                    continue;
-                }
-                $saved = $uploader->store($_FILES[$f['name']], $f, $module['slug']);
-                if ($saved['error'] !== null) {
-                    $errors[$f['name']] = $saved['error'];
-                } else {
-                    $stored[] = $saved['path'];
-                    $values[$f['name']] = $saved['path'];
-                }
-            }
-        }
-
-        if ($errors !== []) {
-            foreach ($stored as $path) {
-                $uploader->delete($path);
-            }
-            $this->json(['ok' => false, 'message' => 'Please fix the highlighted fields.', 'errors' => $errors], 422);
+        $result = $this->crud_records->save($module, $existing, (array) $this->input->post(null, false), $_FILES, $remove);
+        if ($result['errors'] !== []) {
+            $this->json(['ok' => false, 'message' => 'Please fix the highlighted fields.', 'errors' => $result['errors']], 422);
 
             return;
-        }
-
-        foreach ($uploads as $name => $change) {
-            if ($change === 'remove') {
-                $values[$name] = null;
-            }
-        }
-
-        if ($existing === null) {
-            $newId = $store->insert_record($module, $values);
-            $row = ['id' => $newId] + $values;
-            $this->audit->created($module['slug'], $newId, $this->record_label($module, $row), $this->audit_row($row), $this->secret_fields($module));
-        } else {
-            $store->update_record($module, $id, $values);
-            foreach ($uploads as $name => $change) {
-                $uploader->delete((string) ($existing[$name] ?? ''));
-            }
-            $this->audit->updated($module['slug'], $id, $this->record_label($module, $values + $existing), $this->audit_row($existing), $this->audit_row($values + $existing), $this->secret_fields($module));
         }
 
         $this->json(['ok' => true, 'message' => $existing === null ? 'Record added.' : 'Record saved.']);
@@ -397,65 +331,9 @@ class Crud extends MX_Controller
             return;
         }
 
-        $this->crud_store->delete_record($module, $id);
-        $this->audit->deleted($module['slug'], $id, $this->record_label($module, $row), $this->audit_row($row), $this->secret_fields($module));
-
-        $uploader = $this->crud_store->uploader();
-        foreach ($module['fields'] as $f) {
-            if (FieldTypes::isUpload($f['type'])) {
-                $uploader->delete((string) ($row[$f['name']] ?? ''));
-            }
-        }
-
+        $this->crud_records->delete($module, $row);
         $this->json(['ok' => true, 'message' => 'Record deleted.']);
     }
-
-    /**
-     * A record without the timestamps, which only add noise to the audit log.
-     *
-     * @param array<string, mixed> $row
-     *
-     * @return array<string, mixed>
-     */
-    protected function audit_row(array $row)
-    {
-        unset($row['created_at'], $row['updated_at']);
-
-        return $row;
-    }
-
-    /**
-     * Columns that hold a secret (password fields): their values are never logged.
-     *
-     * @param array<string, mixed> $module
-     *
-     * @return array<int, string>
-     */
-    protected function secret_fields(array $module)
-    {
-        return array_column(array_filter($module['fields'], static function ($f) {
-            return $f['type'] === FieldTypes::PASSWORD;
-        }), 'name');
-    }
-
-    /**
-     * What the audit log calls a record: its first listed text value, or "Title #id".
-     *
-     * @param array<string, mixed> $module
-     * @param array<string, mixed> $row
-     */
-    protected function record_label(array $module, array $row)
-    {
-        foreach ($module['fields'] as $f) {
-            if (!empty($f['list']) && in_array($f['type'], [FieldTypes::TEXT, FieldTypes::EMAIL, FieldTypes::TEXTAREA, FieldTypes::NUMBER, FieldTypes::DATE], true)
-                && isset($row[$f['name']]) && trim((string) $row[$f['name']]) !== '') {
-                return mb_strimwidth(trim((string) $row[$f['name']]), 0, 80, '…');
-            }
-        }
-
-        return $module['title'].' #'.($row['id'] ?? '');
-    }
-
 
     /**
      * Whether this module has the action (add / edit / delete) and the signed-in user's role may use it.
