@@ -24,7 +24,7 @@ final class Requirements
         };
 
         $add('PHP '.$facts['php'], version_compare($facts['php'], self::MIN_PHP, '>='), true, 'PHP '.self::MIN_PHP.' or newer is required.');
-        $add('Composer packages installed', $facts['composer'], false, 'Run "composer install" in the project folder.');
+        $add('Composer packages installed', $facts['composer'], false, 'Run "composer install" in the project folder, or install from the release ZIP, which already contains them.');
 
         $extensions = [
             'mbstring' => [true, 'Required: enable the mbstring extension in php.ini.'],
