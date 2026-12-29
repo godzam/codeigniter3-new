@@ -37,7 +37,7 @@ This project uses PHP-CS-Fixer (PSR-12) on the code it owns: `application/{contr
 
 ## PHP compatibility
 
-This starter targets PHP 8.3–8.5. If you touch anything in `system/core/*.php`, `system/database/DB_driver.php`, or `system/libraries/Driver.php` (re-vendoring a newer CodeIgniter 3 copy, for instance), re-check that `#[\AllowDynamicProperties]` is still present where it's needed — see the note in `README.md`. A clean homepage load doesn't prove PHP 8.2+ compatibility elsewhere: exercise every distinct code path at least once (DB connection, cache driver, CLI entry point, a real form POST) before assuming a re-vendor is clean. Avoid PHP 7-era patterns removed in PHP 8 (`each()`, `create_function()`, curly-brace string offsets, passing `null` to non-nullable internal function parameters).
+This starter targets PHP 8.3–8.6. If you touch anything in `system/core/*.php`, `system/database/DB_driver.php`, or `system/libraries/Driver.php` (re-vendoring a newer CodeIgniter 3 copy, for instance), re-check that `#[\AllowDynamicProperties]` is still present where it's needed — see the note in `README.md`. A clean homepage load doesn't prove PHP 8.2+ compatibility elsewhere: exercise every distinct code path at least once (DB connection, cache driver, CLI entry point, a real form POST) before assuming a re-vendor is clean. Avoid PHP 7-era patterns removed in PHP 8 (`each()`, `create_function()`, curly-brace string offsets, passing `null` to non-nullable internal function parameters).
 
 ## Testing changes
 
@@ -63,4 +63,4 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-`.github/workflows/release.yml` builds the ZIP with the runtime packages from `composer.lock`, installs it on PHP 8.3, 8.4 and 8.5, and publishes it only if all three pass. `scripts/build-zip.sh` builds the same ZIP locally.
+`.github/workflows/release.yml` builds the ZIP with the runtime packages from `composer.lock`, installs it on PHP 8.3, 8.4, 8.5 and 8.6, and publishes it only if all four pass. `scripts/build-zip.sh` builds the same ZIP locally.
