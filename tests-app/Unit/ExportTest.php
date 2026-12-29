@@ -163,7 +163,6 @@ final class ExportTest extends TestCase
         $x = new XlsxWriter();
         $x->header(['H']);
         $reflection = new \ReflectionProperty($x, 'row');
-        $reflection->setAccessible(true);
         $reflection->setValue($x, XlsxWriter::MAX_ROWS);
 
         try {
