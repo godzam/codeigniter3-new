@@ -93,6 +93,15 @@ class CI_SessionWrapper implements SessionHandlerInterface, SessionUpdateTimesta
 		return $this->driver->updateTimestamp($id, $data);
 	}
 
+	/**
+	 * PHP 8.6 warns when a session handler class doesn't define this method.
+	 * session_create_id() is what PHP uses by itself without it.
+	 */
+	public function create_sid(): string
+	{
+		return session_create_id();
+	}
+
 	public function validateId(string $id): bool
 	{
 		return $this->driver->validateId($id);

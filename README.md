@@ -1,7 +1,7 @@
 # CodeIgniter 3 Starter — PHP 8.3+, HMVC, DevelBar
 
 ![CI](https://github.com/godzam/codeigniter3-new/actions/workflows/ci.yml/badge.svg)
-![PHP](https://img.shields.io/badge/PHP-8.3%E2%80%938.5-777bb4)
+![PHP](https://img.shields.io/badge/PHP-8.3%E2%80%938.6-777bb4)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 A ready-to-run [CodeIgniter 3](https://codeigniter.com/userguide3/) starting point for people who want a **classic, lightweight PHP MVC framework** without fighting PHP 8 deprecation warnings, and without spending a few days wiring up modules, auth, a dev toolbar, and modern tooling by hand.
@@ -42,7 +42,7 @@ If you've ever done a fresh CodeIgniter 3 install on PHP 8.2+ and immediately se
 
 | | |
 |---|---|
-| **PHP 8.3–8.5 compatible** | CodeIgniter 3's "super object" pattern attaches things like `config`, `benchmark`, and the database driver to controllers/loader/router as properties at *runtime*, which PHP 8.2+ deprecates. This starter declares that pattern explicitly allowed (`#[\AllowDynamicProperties]`) across every core class that needs it, so nothing warns. |
+| **PHP 8.3–8.6 compatible** | CodeIgniter 3's "super object" pattern attaches things like `config`, `benchmark`, and the database driver to controllers/loader/router as properties at *runtime*, which PHP 8.2+ deprecates. This starter declares that pattern explicitly allowed (`#[\AllowDynamicProperties]`) across every core class that needs it, so nothing warns. |
 | **HMVC (Modular Extensions)** | Instead of one flat `application/controllers` + `application/models` + `application/views`, group each feature into its own self-contained module: `application/modules/blog/{controllers,models,views}`. Modules can even call each other. A working example ships in `application/modules/example/`. |
 | **Bootstrap 5 template & theming** | Public, auth, and admin layouts (Bootstrap 5.3, Bootstrap Icons, SweetAlert2 — all vendored, no CDN). An admin **Settings** page controls the primary/secondary colors, light/dark/auto mode, corner roundness, font, sidebar and navbar style, app name and logo — stored in the database, with a live preview. |
 | **Roles & permissions (RBAC)** | Create, edit and delete roles from the admin UI, and tick which permissions each one holds. Permissions are declared per module (`module.action`) and checked with `can()` / `require_permission()`. `super_admin` is the built-in top role: every permission, can't be edited, deleted or created again. |
@@ -66,13 +66,13 @@ If you've ever done a fresh CodeIgniter 3 install on PHP 8.2+ and immediately se
 | **Structured logging** | An opt-in Monolog-backed `Logger` library alongside CI3's native `log_message()`, for when you want multiple handlers or structured context. |
 | **`/health` endpoints** | `/health` (alive) and `/health/ready` (real query, shared cache, writable folders) as JSON for load balancers and uptime monitors. |
 | **Docker** | `Dockerfile` + `docker-compose.yml` (app + MySQL + phpMyAdmin, and Redis with `--profile ha`) for a one-command local environment. |
-| **CI** | GitHub Actions: boots the app and hits real routes and runs PHPUnit on PHP 8.3, 8.4 and 8.5, plus PHPStan and CS-Fixer. Dependabot keeps dependencies current. |
+| **CI** | GitHub Actions: boots the app and hits real routes and runs PHPUnit on PHP 8.3, 8.4, 8.5 and 8.6, plus PHPStan and CS-Fixer. Dependabot keeps dependencies current. |
 
 None of the vendored pieces are exotic — HMVC and DevelBar are the same libraries ([wiredesignz HMVC](https://github.com/5112n4/wiredesignz-codeigniter-modular-extensions) + [DevelBar](https://github.com/JCSama/CodeIgniter-develbar)) that have powered plenty of CodeIgniter 3 apps for years — just vendored in, patched for current PHP, and verified working together, with modern tooling and a real (if minimal) auth system layered on top.
 
 ## Requirements
 
-- **PHP 8.3 or newer** (CI tests 8.3, 8.4 and 8.5), with the `zip` extension for Excel exports
+- **PHP 8.3 or newer** (CI tests 8.3, 8.4, 8.5 and 8.6), with the `zip` extension for Excel exports
 - **[Composer](https://getcomposer.org/)** — only if you install from Git or want to develop the starter itself. The [release ZIP](#quick-start) already contains the packages
 - A web server (Apache, Nginx, [Laragon](https://laragon.org/), [XAMPP](https://www.apachefriends.org/)) — or nothing at all, PHP's built-in server works fine for local development
 - MySQL/MariaDB, or any other database CodeIgniter 3's Query Builder supports — needed for auth/migrations; the homepage and `/example` module work without one
@@ -83,7 +83,7 @@ New to CodeIgniter? The [official CI3 user guide](https://codeigniter.com/usergu
 
 1. **Get the code.** Pick one:
 
-   **Release ZIP, no Composer needed:** download [codeigniter3-new.zip](https://github.com/godzam/codeigniter3-new/releases/latest/download/codeigniter3-new.zip), unzip it and put the contents in your web server's folder. The PHP packages (`vendor/`) are inside, for PHP 8.3, 8.4 and 8.5. Do not use GitHub's green **Code → Download ZIP** button or the "Source code" files on the release page: those do not contain `vendor/`.
+   **Release ZIP, no Composer needed:** download [codeigniter3-new.zip](https://github.com/godzam/codeigniter3-new/releases/latest/download/codeigniter3-new.zip), unzip it and put the contents in your web server's folder. The PHP packages (`vendor/`) are inside, for PHP 8.3, 8.4, 8.5 and 8.6. Do not use GitHub's green **Code → Download ZIP** button or the "Source code" files on the release page: those do not contain `vendor/`.
 
    **From Git, with Composer:**
    ```bash
