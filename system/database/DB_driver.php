@@ -356,6 +356,61 @@ abstract class CI_DB_driver {
 	 */
 	protected $_count_string = 'SELECT COUNT(*) AS ';
 
+	/**
+	 * Separate server for writing (not part of stock CodeIgniter 3)
+	 *
+	 * hostname, port, username, password, dsn, sticky. Used once a hostname
+	 * or a port (or a dsn) is filled in; what is left empty is the same as
+	 * for the normal connection. See the README, "A separate database server
+	 * for writing".
+	 *
+	 * @var	array
+	 */
+	public $write			= array();
+
+	/**
+	 * The parameters this object was made with
+	 *
+	 * @var	array
+	 */
+	protected $_params		= array();
+
+	/**
+	 * The connection to the write server, once it is needed
+	 *
+	 * @var	CI_DB_driver|null
+	 */
+	protected $_writer;
+
+	/**
+	 * Whether this object now sends everything to the write server
+	 *
+	 * @var	bool
+	 */
+	protected $_on_writer		= FALSE;
+
+	/**
+	 * The connection to the normal server, kept for close()
+	 *
+	 * @var	object|resource|bool
+	 */
+	protected $_reader_conn_id	= FALSE;
+
+	/**
+	 * Whether a connection is being made: what a driver sends to set it up
+	 * (such as SET search_path) belongs to that connection and is not a write
+	 *
+	 * @var	bool
+	 */
+	protected $_connecting		= FALSE;
+
+	/**
+	 * The database selected on the normal connection when it was made
+	 *
+	 * @var	string|null
+	 */
+	protected $_connected_database;
+
 	// --------------------------------------------------------------------
 
 	/**
@@ -372,6 +427,8 @@ abstract class CI_DB_driver {
 			{
 				$this->$key = $val;
 			}
+
+			$this->_params = $params;
 		}
 
 		log_message('info', 'Database Driver Class Initialized');
@@ -399,6 +456,24 @@ abstract class CI_DB_driver {
 		}
 
 		// ----------------------------------------------------------------
+
+		// Requests that change something, or just did, never use the read server
+		if ($this->_on_writer OR ($this->has_writer() && $this->_starts_on_writer()))
+		{
+			$this->_on_writer = TRUE;
+
+			if ($this->_writer !== NULL)
+			{
+				// We had a connection, so it was lost: see reconnect()
+				$this->_writer->reconnect();
+				$this->_writer->initialize();
+			}
+
+			$this->conn_id = $this->_writer()->conn_id;
+			return;
+		}
+
+		$this->_connecting = TRUE;
 
 		// Connect to the database and set the connection ID
 		$this->conn_id = $this->db_connect($this->pconnect);
@@ -435,6 +510,9 @@ abstract class CI_DB_driver {
 				throw new RuntimeException('Unable to connect to the database.');
 			}
 		}
+
+		$this->_connecting = FALSE;
+		$this->_connected_database = $this->database;
 	}
 
 	// --------------------------------------------------------------------
@@ -727,6 +805,12 @@ abstract class CI_DB_driver {
 	 */
 	public function simple_query($sql)
 	{
+		if ($this->has_writer() && ! $this->_connecting && ! $this->is_read_only($sql))
+		{
+			$this->use_writer();
+			$this->_remember_write();
+		}
+
 		empty($this->conn_id) && $this->initialize();
 		return $this->_execute($sql);
 	}
@@ -860,6 +944,9 @@ abstract class CI_DB_driver {
 			$this->_trans_depth++;
 			return TRUE;
 		}
+
+		// A transaction runs on one server as a whole
+		$this->use_writer();
 
 		// Reset the transaction failure flag.
 		// If the $test_mode flag is set to TRUE transactions will be rolled back
@@ -998,6 +1085,220 @@ abstract class CI_DB_driver {
 	public function is_write_type($sql)
 	{
 		return (bool) preg_match('/^\s*"?(SET|INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|TRUNCATE|LOAD|COPY|ALTER|RENAME|GRANT|REVOKE|LOCK|UNLOCK|REINDEX|MERGE)\s/i', $sql);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Whether a query certainly changes nothing, so that the read server may
+	 * run it. Anything that is not recognised goes to the write server, and
+	 * so do reads that lock rows, take a named lock or store their result.
+	 *
+	 * @param	string	$sql
+	 * @return	bool
+	 */
+	public function is_read_only($sql)
+	{
+		if ( ! preg_match('/^[\s(]*(SELECT|SHOW|DESCRIBE|DESC|EXPLAIN|WITH|VALUES|TABLE)\b/i', $sql, $match))
+		{
+			return FALSE;
+		}
+
+		// "WITH ... DELETE" and "EXPLAIN ANALYZE UPDATE" do change rows
+		if (in_array(strtoupper($match[1]), array('WITH', 'EXPLAIN', 'DESCRIBE', 'DESC'), TRUE)
+			&& preg_match('/\b(INSERT|UPDATE|DELETE|MERGE)\b/i', $sql) !== 0)
+		{
+			return FALSE;
+		}
+
+		return preg_match('/\bFOR\s+(NO\s+KEY\s+|KEY\s+)?(UPDATE|SHARE)\b|\bLOCK\s+IN\s+SHARE\b|\bINTO\b|:=|;\s*\S|(LOCKS?|LOCK_SHARED|LAST_INSERT_ID|NEXTVAL|SETVAL|LASTVAL|CURRVAL)\s*\(/i', $sql) === 0;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Whether a separate server for writing is set up
+	 *
+	 * @return	bool
+	 */
+	public function has_writer()
+	{
+		return ! empty($this->write['hostname']) OR ! empty($this->write['port']) OR ! empty($this->write['dsn']);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * The parameters of the write server: the normal ones, with what is
+	 * filled in under 'write' on top. Without a write server they come back
+	 * unchanged.
+	 *
+	 * @param	array	$params
+	 * @return	array
+	 */
+	public static function writer_params(array $params)
+	{
+		$write = isset($params['write']) && is_array($params['write']) ? $params['write'] : array();
+		$write = array_filter($write, function ($value) {
+			return $value !== NULL && $value !== '';
+		});
+
+		if (empty($write['hostname']) && empty($write['port']) && empty($write['dsn']))
+		{
+			return $params;
+		}
+
+		// A DSN names its own server, so a host or port next to it would be ignored
+		if ( ! empty($params['dsn']) && empty($write['dsn']))
+		{
+			throw new RuntimeException("Database: this connection uses a 'dsn', so its write server needs one too (\$db[...]['write']['dsn']).");
+		}
+
+		// The spare servers of the normal connection are not write servers
+		$params = array_merge($params, array('failover' => array()), $write);
+		$params['write'] = array();
+		unset($params['sticky']);
+
+		// MySQL takes "localhost" for its socket file and then ignores the port:
+		// the writes would silently go to the normal server.
+		if ( ! empty($write['port']) && isset($params['hostname']) && strtolower($params['hostname']) === 'localhost')
+		{
+			$params['hostname'] = '127.0.0.1';
+		}
+
+		return $params;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * The connection to use for a read that must not be behind, such as
+	 * permissions: $this->db->writer()->get('users'). Other queries keep using
+	 * the read server, and writing through it does not change that. Without a
+	 * write server this is the normal connection.
+	 *
+	 * @return	CI_DB_query_builder
+	 */
+	public function writer()
+	{
+		return $this->has_writer() ? $this->_writer() : $this;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Send every query from here on to the write server, reads included, so
+	 * that they see what was just written. Any write does this by itself.
+	 *
+	 * @return	void
+	 */
+	public function use_writer()
+	{
+		if ($this->_on_writer OR ! $this->has_writer())
+		{
+			return;
+		}
+
+		$writer = $this->_writer();
+		$this->_reader_conn_id = $this->conn_id;
+		$this->conn_id = $writer->conn_id;
+		$this->_on_writer = TRUE;
+		$this->data_cache = array(); // table and column names may differ while the read server is behind
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * How long someone who just wrote reads from the write server: 'sticky',
+	 * 10 when it is not filled in, 0 for never.
+	 *
+	 * @return	int
+	 */
+	public function writer_sticky_seconds()
+	{
+		$seconds = isset($this->write['sticky']) ? $this->write['sticky'] : '';
+		return ($seconds === '' OR $seconds === FALSE) ? 10 : max(0, (int) $seconds);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Connects to the write server on first use
+	 *
+	 * @return	CI_DB_driver
+	 */
+	protected function _writer()
+	{
+		if ($this->_writer === NULL)
+		{
+			$writer = new static(self::writer_params($this->_params));
+			$writer->initialize();
+
+			// One list of queries for last_query() and the debug bar
+			$writer->save_queries = $this->save_queries;
+			$writer->queries =& $this->queries;
+			$writer->query_times =& $this->query_times;
+			$writer->query_count =& $this->query_count;
+			$writer->benchmark =& $this->benchmark;
+
+			$this->_writer = $writer;
+		}
+
+		// Follow db_select()
+		if ($this->_connected_database !== NULL && $this->database !== $this->_connected_database)
+		{
+			$this->_writer->db_select($this->database);
+			$this->_connected_database = $this->database;
+		}
+
+		$this->_writer->db_debug = $this->db_debug;
+		return $this->_writer;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Whether a request uses the write server from its first query: on the
+	 * command line, when it is not a plain page view, and for a few seconds
+	 * after the same browser wrote something (see _remember_write()).
+	 *
+	 * @return	bool
+	 */
+	protected function _starts_on_writer()
+	{
+		return is_cli()
+			OR ! in_array(isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET', array('GET', 'HEAD', 'OPTIONS'), TRUE)
+			OR isset($_COOKIE[config_item('cookie_prefix').'db_writer']);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * After a write, lets the browser read from the write server for a few
+	 * seconds ('sticky'), until the read server has caught up. The cookie holds
+	 * nothing secret; making one up only sends your own reads to the write server.
+	 *
+	 * @return	void
+	 */
+	protected function _remember_write()
+	{
+		static $sent = FALSE;
+
+		$seconds = $this->writer_sticky_seconds();
+		if ($sent OR $seconds < 1 OR is_cli() OR headers_sent())
+		{
+			return;
+		}
+
+		$sent = TRUE;
+		setcookie(config_item('cookie_prefix').'db_writer', '1', array(
+			'expires' => time() + $seconds,
+			'path' => config_item('cookie_path') ?: '/',
+			'domain' => (string) config_item('cookie_domain'),
+			'secure' => (bool) config_item('cookie_secure'),
+			'httponly' => TRUE,
+			'samesite' => 'Lax'
+		));
 	}
 
 	// --------------------------------------------------------------------
@@ -1657,6 +1958,19 @@ abstract class CI_DB_driver {
 	 */
 	public function close()
 	{
+		if ($this->_writer !== NULL)
+		{
+			// conn_id may be the connection of the write server: back to our own first
+			if ($this->_on_writer)
+			{
+				$this->conn_id = $this->_reader_conn_id;
+				$this->_reader_conn_id = FALSE;
+			}
+
+			$this->_writer->close();
+			$this->_writer = NULL;
+		}
+
 		if ($this->conn_id)
 		{
 			$this->_close();

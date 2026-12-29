@@ -420,13 +420,14 @@ class Rbac
 
     /**
      * Runs a read with db_debug off so a missing table yields `false`
-     * instead of CodeIgniter's error page.
+     * instead of CodeIgniter's error page. It asks the write server if there is
+     * one: a role that was just taken away must not live on in a lagging replica.
      *
      * @return mixed whatever the callback returned (false when the query failed)
      */
     protected function quietly(callable $query)
     {
-        $db = $this->db();
+        $db = $this->db()->writer();
         $debug = $db->db_debug;
         $db->db_debug = false;
 

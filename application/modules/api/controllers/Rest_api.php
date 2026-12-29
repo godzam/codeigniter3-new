@@ -26,6 +26,8 @@ use App\Crud\FieldTypes;
  * @property Apikeys $apikeys
  * @property Ratelimiter $ratelimiter
  * @property Datatable $datatable
+ * @property Sharedcache $sharedcache
+ * @property CI_DB_query_builder $db
  * @property CI_Input&object{raw_input_stream: string} $input
  * @property CI_Output $output
  */
@@ -51,6 +53,19 @@ class Rest_api extends MX_Controller
         $bucket = 'api:'.$key['id'];
         if (!$this->ratelimiter->attempt($bucket, (int) $key['rate_limit'], 60)) {
             abort(429, 'Too many requests. This key may send '.(int) $key['rate_limit'].' per minute.', ['Retry-After' => (string) max(1, $this->ratelimiter->retry_after($bucket))]);
+        }
+
+        // API clients keep no cookies, so "this key just wrote" is remembered here: until the
+        // read server has caught up, the key reads from the write server.
+        $sticky = $this->db->writer_sticky_seconds();
+        if ($sticky > 0 && $this->db->has_writer()) {
+            $this->load->library('sharedcache');
+            $written = 'db_writer_api_'.$key['id'];
+            if (!in_array($this->input->method(), ['get', 'head', 'options'], true)) {
+                $this->sharedcache->save($written, 1, $sticky);
+            } elseif ($this->sharedcache->get($written)) {
+                $this->db->use_writer();
+            }
         }
     }
 

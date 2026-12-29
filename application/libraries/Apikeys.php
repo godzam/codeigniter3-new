@@ -27,7 +27,7 @@ class Apikeys
      */
     public function available()
     {
-        return $this->CI->db->table_exists('api_keys');
+        return $this->CI->db->writer()->table_exists('api_keys');
     }
 
     /**
@@ -41,14 +41,17 @@ class Apikeys
             return null;
         }
 
-        $row = $this->CI->db->get_where('api_keys', ['key_hash' => Access::hash($plain)])->row_array();
+        // On the write server, if there is one: a deleted key stops at once, and noting
+        // the use below does not move the rest of the request there.
+        $db = $this->CI->db->writer();
+        $row = $db->get_where('api_keys', ['key_hash' => Access::hash($plain)])->row_array();
         if (!$row || ($row['expires_on'] !== null && $row['expires_on'] < date('Y-m-d'))) {
             return null;
         }
 
         // Once a minute is precise enough, and saves a write on every request.
         if ($row['last_used_at'] === null || strtotime($row['last_used_at']) < time() - 60) {
-            $this->CI->db->where('id', $row['id'])->update('api_keys', ['last_used_at' => date('Y-m-d H:i:s')]);
+            $db->where('id', $row['id'])->update('api_keys', ['last_used_at' => date('Y-m-d H:i:s')]);
         }
 
         return self::decode($row);
