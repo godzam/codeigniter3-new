@@ -203,6 +203,19 @@ $config['app_settings'] = array(
 		),
 	),
 
+	'api' => array(
+		'label' => 'REST API',
+		'icon' => 'bi-braces',
+		'fields' => array(
+			'api_docs_public' => array(
+				'label' => 'Public API documentation',
+				'type' => 'switch',
+				'default' => FALSE,
+				'help' => 'Lets anyone open /api/docs, for example the developers of a mobile app. It shows the modules with an API and their fields, never any records. Off: only super admins see it.',
+			),
+		),
+	),
+
 	'security' => array(
 		'label' => 'Security',
 		'icon' => 'bi-shield-check',

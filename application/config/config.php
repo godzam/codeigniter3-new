@@ -454,7 +454,9 @@ $config['csrf_regenerate'] = TRUE;
 // Add plain API/webhook routes here that legitimately can't send a CSRF
 // token (e.g. 'api/webhook') — don't exclude anything that handles a
 // browser-submitted <form>.
-$config['csrf_exclude_uris'] = array();
+// The REST API is safe without one: it never looks at cookies, only at the
+// API key in the request's headers.
+$config['csrf_exclude_uris'] = array('api/v1/.*');
 
 /*
 |--------------------------------------------------------------------------

@@ -4,6 +4,10 @@
 <IfModule mod_rewrite.c>
 	RewriteEngine On
 
+	# Apache hides this header from PHP running as CGI/FastCGI; the REST API reads its key from it.
+	RewriteCond %{HTTP:Authorization} .
+	RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 	# Only if the app lives in a sub-folder AND pretty URLs 404, uncomment and
 	# set the folder's URL path (with leading and trailing slash):
 	# RewriteBase /my-project/

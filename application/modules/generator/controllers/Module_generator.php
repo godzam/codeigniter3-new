@@ -79,6 +79,7 @@ class Module_generator extends MX_Controller
                     'fields' => count($definition['fields'] ?? []),
                     'actions' => '<a class="btn btn-sm btn-primary" href="'.site_url('admin/c/'.$m['slug']).'">Open</a> '
                         .'<a class="btn btn-sm btn-outline-secondary" href="'.site_url('admin/generator/edit/'.rawurlencode($m['slug'])).'">Edit</a> '
+                        .(Definition::apiActions($definition) === [] ? '' : '<a class="btn btn-sm btn-outline-secondary" href="'.site_url('api/docs').'#'.$slug.'">API docs</a> ')
                         .form_open('admin/generator/delete/'.rawurlencode($m['slug']), ['class' => 'd-inline'])
                         .'<input type="hidden" name="confirm_slug" value="">'
                         .'<button type="button" class="btn btn-sm btn-outline-danger" data-generator-delete="'.$slug.'" data-title="'.$e($m['title']).'" aria-label="Delete"><i class="bi bi-trash"></i></button>'
@@ -95,7 +96,7 @@ class Module_generator extends MX_Controller
             return;
         }
 
-        $this->form(null, ['title' => '', 'slug' => '', 'table' => '', 'icon' => 'bi-table', 'actions' => \App\Crud\Definition::ACTIONS, 'export' => [], 'fields' => []], []);
+        $this->form(null, ['title' => '', 'slug' => '', 'table' => '', 'icon' => 'bi-table', 'actions' => Definition::ACTIONS, 'export' => [], 'api' => [], 'fields' => []], []);
     }
 
     public function edit($slug = '')
@@ -158,7 +159,7 @@ class Module_generator extends MX_Controller
         );
 
         if ($result['definition'] === null) {
-            $this->form($module, $input + ['title' => '', 'slug' => '', 'table' => '', 'icon' => 'bi-table', 'actions' => \App\Crud\Definition::ACTIONS, 'export' => [], 'fields' => []], $result['errors']);
+            $this->form($module, $input + ['title' => '', 'slug' => '', 'table' => '', 'icon' => 'bi-table', 'actions' => Definition::ACTIONS, 'export' => [], 'api' => [], 'fields' => []], $result['errors']);
 
             return;
         }
@@ -183,6 +184,9 @@ class Module_generator extends MX_Controller
         flash('success', $module === null
             ? 'Module created. The admin role can use it; give other roles access on the Roles page.'
             : 'Module saved.');
+        if (Definition::apiActions($result['definition']) !== Definition::apiActions($module ?? [])) {
+            flash('info', 'The REST API changed. Tick what each API key may do under API in the menu.');
+        }
         redirect('admin/c/'.$slug);
     }
 
@@ -201,7 +205,7 @@ class Module_generator extends MX_Controller
             $fields[$field['name']] = $field;
         }
 
-        return ['slug' => $module['slug'], 'table' => $module['table'], 'title' => $module['title'], 'icon' => $module['icon'], 'actions' => \App\Crud\Definition::actions($module), 'export' => $module['export'] ?? [], 'fields' => $fields];
+        return ['slug' => $module['slug'], 'table' => $module['table'], 'title' => $module['title'], 'icon' => $module['icon'], 'actions' => Definition::actions($module), 'export' => $module['export'] ?? [], 'api' => Definition::apiActions($module), 'fields' => $fields];
     }
 
     /**

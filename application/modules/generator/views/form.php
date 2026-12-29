@@ -79,6 +79,17 @@ $config = [
 					<?php endforeach ?>
 					<div class="form-text">Off by default. Exports follow the search box, are limited per format (<?php echo $e(implode(', ', array_map(static function ($f) { return strtoupper($f).' '.number_format(\App\Export\Exporter::limit($f)); }, array_keys($formats_available)))) ?> rows), and need the <code>export</code> permission of this module.</div>
 				</div>
+				<div class="col-12">
+					<div class="form-label mb-1">REST API</div>
+					<?php foreach (['read' => 'Read', 'create' => 'Add', 'edit' => 'Edit', 'delete' => 'Delete'] as $action => $label):
+						$on = in_array($action, (array) ($values['api'] ?? []), true); ?>
+						<div class="form-check form-check-inline">
+							<input class="form-check-input g-api" type="checkbox" id="g-api-<?php echo $e($action) ?>" value="<?php echo $e($action) ?>"<?php echo $on ? ' checked' : '' ?>>
+							<label class="form-check-label" for="g-api-<?php echo $e($action) ?>"><?php echo $e($label) ?></label>
+						</div>
+					<?php endforeach ?>
+					<div class="form-text">Off by default. Lets apps use this module at <code>api/v1/key</code> with an API key. The endpoints and their <a href="<?php echo site_url('api/docs') ?>" target="_blank" rel="noopener">documentation</a> are generated from the fields below. Every field except passwords can be read. Add, Edit and Delete also have to be ticked above.</div>
+				</div>
 			</div>
 		</div>
 	</div>
