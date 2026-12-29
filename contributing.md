@@ -53,3 +53,14 @@ This starter targets PHP 8.3–8.5. If you touch anything in `system/core/*.php`
 ## Pull requests
 
 Keep PRs focused on one change. Note which of the checks above you ran manually (especially anything CI doesn't cover, like clicking through DevelBar in a browser).
+
+## Publishing a release
+
+Users without Composer install from `codeigniter3-new.zip` on the releases page. To publish a new one, push a version tag from `main`:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+`.github/workflows/release.yml` builds the ZIP with the runtime packages from `composer.lock`, installs it on PHP 8.3, 8.4 and 8.5, and publishes it only if all three pass. `scripts/build-zip.sh` builds the same ZIP locally.

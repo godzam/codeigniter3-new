@@ -71,7 +71,7 @@ None of the vendored pieces are exotic — HMVC and DevelBar are the same librar
 ## Requirements
 
 - **PHP 8.3 or newer** (CI tests 8.3, 8.4 and 8.5), with the `zip` extension for Excel exports
-- **[Composer](https://getcomposer.org/)** — required now (auth, `.env`, logging, and all dev tooling depend on it), unlike a bare CodeIgniter 3 install
+- **[Composer](https://getcomposer.org/)** — only if you install from Git or want to develop the starter itself. The [release ZIP](#quick-start) already contains the packages
 - A web server (Apache, Nginx, [Laragon](https://laragon.org/), [XAMPP](https://www.apachefriends.org/)) — or nothing at all, PHP's built-in server works fine for local development
 - MySQL/MariaDB, or any other database CodeIgniter 3's Query Builder supports — needed for auth/migrations; the homepage and `/example` module work without one
 
@@ -79,7 +79,11 @@ New to CodeIgniter? The [official CI3 user guide](https://codeigniter.com/usergu
 
 ## Quick start
 
-1. **Get the code and install dependencies.**
+1. **Get the code.** Pick one:
+
+   **Release ZIP, no Composer needed:** download [codeigniter3-new.zip](https://github.com/godzam/codeigniter3-new/releases/latest/download/codeigniter3-new.zip), unzip it and put the contents in your web server's folder. The PHP packages (`vendor/`) are inside, for PHP 8.3, 8.4 and 8.5. Do not use GitHub's green **Code → Download ZIP** button or the "Source code" files on the release page: those do not contain `vendor/`.
+
+   **From Git, with Composer:**
    ```bash
    git clone https://github.com/godzam/codeigniter3-new.git my-app
    cd my-app
@@ -757,7 +761,7 @@ Turn on PHP error display and check your PHP version (`php -v`) — this starter
 This usually means `system/` got replaced with a fresh, unpatched CodeIgniter 3 download. See [PHP 8.2+ compatibility notes](#php-82-compatibility-notes) below.
 
 **"Class not found" / autoload errors right after cloning.**
-Run `composer install` — it's required now, not optional (auth, `.env`, and dev tooling all depend on the Composer autoloader).
+The `vendor/` folder is missing. Run `composer install`, or install from the [release ZIP](#quick-start), which already contains it.
 
 **Database connection errors on a page that doesn't even use the database.**
 Make sure `application/config/database.php` exists (step 2 of [Quick start](#quick-start)) — CodeIgniter fatals if a controller loads the `database` library and the config file is missing. Auth (`/login`, `/register`) and `/health` both load it.
@@ -769,7 +773,7 @@ Check `ENVIRONMENT` — it only shows in `development` by default.
 That's [login blocking](#login-security--audit-log): 5 wrong passwords block the IP address and the account for an hour. An admin lifts it at Admin → Login security, or run `php index.php console unblock <ip|email|all>`. Behind a load balancer or CDN, set `TRUSTED_PROXIES` in `.env`, otherwise every visitor shares the balancer's address and one person's mistakes block everybody.
 
 **The Export menu has no Excel option / "not installed".**
-Excel needs PHP's `zip` extension and PDF needs `dompdf` (`composer install`). The generator shows the format greyed out when it is missing.
+Excel needs PHP's `zip` extension and PDF needs `dompdf` (in the release ZIP; otherwise `composer install`). The generator shows the format greyed out when it is missing.
 
 **Verification, reset or Google sign-in does nothing.**
 Run `php index.php console migrate` first, then check the mail settings with `php index.php console mailtest you@example.com`. For Google, the redirect URI registered in the Google Cloud console must be exactly `https://your-site/google/callback`.
