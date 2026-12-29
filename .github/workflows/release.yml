@@ -92,4 +92,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" codeigniter3-new.zip --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes
+        run: |
+          # The release already exists when the tag was made on GitHub's "New release" page.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" codeigniter3-new.zip --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" codeigniter3-new.zip --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes
+          fi
