@@ -20,7 +20,7 @@ final class CrudDefinitionTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function module(array $fields = null)
+    private function module(?array $fields = null)
     {
         return [
             'title' => 'Products',

@@ -111,7 +111,6 @@ final class TurnstileVerifier
             ]);
             $body = curl_exec($ch);
             $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-            curl_close($ch);
 
             return $body === false ? null : ['status' => $status, 'body' => (string) $body];
         }

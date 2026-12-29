@@ -244,11 +244,13 @@ class CI_DB_mysqli_driver extends CI_DB {
 	 * Keep / reestablish the db connection if no queries have been
 	 * sent for a length of time exceeding the server's idle timeout
 	 *
+	 * Uses a trivial query: mysqli::ping() is deprecated since PHP 8.4.
+	 *
 	 * @return	void
 	 */
 	public function reconnect()
 	{
-		if ($this->conn_id !== FALSE && $this->conn_id->ping() === FALSE)
+		if ($this->conn_id !== FALSE && $this->conn_id->query('SELECT 1') === FALSE)
 		{
 			$this->conn_id = FALSE;
 		}

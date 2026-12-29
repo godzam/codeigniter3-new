@@ -1,11 +1,11 @@
 {
-	"description": "CodeIgniter 3 starter — PHP 8.4+, HMVC, DevelBar",
+	"description": "CodeIgniter 3 starter — PHP 8.3+, HMVC, DevelBar",
 	"name": "godzam/codeigniter3-new",
 	"type": "project",
 	"homepage": "https://github.com/godzam/codeigniter3-new",
 	"license": "MIT",
 	"require": {
-		"php": ">=8.2",
+		"php": ">=8.3",
 		"vlucas/phpdotenv": "^5.6",
 		"monolog/monolog": "^3.7",
 		"dompdf/dompdf": "^3.1"

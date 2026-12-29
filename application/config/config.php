@@ -396,6 +396,9 @@ if ($sess_driver === 'database') {
         .(getenv('REDIS_PASSWORD') ? '?auth='.rawurlencode(getenv('REDIS_PASSWORD')) : '');
 } elseif ($sess_driver === 'memcached' && !$sess_path) {
     $sess_path = '127.0.0.1:11211';
+} elseif ($sess_driver === 'files' && !$sess_path && !ini_get('session.save_path')) {
+    // PHP without a php.ini (the official Docker images) has no save path at all.
+    $sess_path = sys_get_temp_dir();
 }
 $config['sess_driver'] = $sess_driver;
 $config['sess_cookie_name'] = 'ci_session';
