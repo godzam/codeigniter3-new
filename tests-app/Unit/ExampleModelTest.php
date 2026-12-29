@@ -32,6 +32,6 @@ final class ExampleModelTest extends TestCase
 
         $this->assertIsArray($items);
         $this->assertNotEmpty($items);
-        $this->assertContainsOnly('string', $items);
+        $this->assertContainsOnlyString($items);
     }
 }
