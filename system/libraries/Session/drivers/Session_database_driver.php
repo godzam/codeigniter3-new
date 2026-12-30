@@ -84,7 +84,8 @@ class CI_Session_database_driver extends CI_Session_driver implements CI_Session
 
 		$CI =& get_instance();
 		isset($CI->db) OR $CI->load->database();
-		$this->_db = $CI->db;
+		// Sessions and their locks live on the write server, if there is one (see CI_DB_driver::$write)
+		$this->_db = $CI->db->writer();
 
 		if ( ! $this->_db instanceof CI_DB_query_builder)
 		{

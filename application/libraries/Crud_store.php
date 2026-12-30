@@ -4,6 +4,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 require_once APPPATH.'src/autoload.php';
 
+use App\Api\ListQuery;
 use App\Crud\Definition;
 use App\Crud\FieldTypes;
 use App\Crud\Uploader;
@@ -258,6 +259,8 @@ class Crud_store
 
         $db->where_in('permission', $this->permission_keys($module['slug']))->delete('role_permissions');
         $db->where('slug', $module['slug'])->delete('crud_modules');
+        $this->CI->load->library('apikeys');
+        $this->CI->apikeys->forget_module($module['slug']);
         $this->modules = null;
     }
 
@@ -325,6 +328,49 @@ class Crud_store
     public function delete_record(array $module, $id)
     {
         $this->db()->where('id', (int) $id)->delete($module['table']);
+    }
+
+    /**
+     * One page of records for the REST API.
+     *
+     * @param array<string, mixed> $module
+     * @param array<string, mixed> $query  what App\Api\ListQuery::parse() returned
+     * @param int                  $cap    rows counted at most, so a huge table stays fast
+     *
+     * @return array{rows: array<int, array<string, mixed>>, total: int}
+     */
+    public function page(array $module, array $query, $cap)
+    {
+        $db = $this->db();
+        $apply = static function () use ($db, $module, $query) {
+            $db->from($module['table']);
+            foreach ($query['filter'] as $name => $value) {
+                $db->where($name, $value); // null becomes IS NULL
+            }
+            $searchable = ListQuery::searchable($module);
+            foreach ($searchable === [] ? [] : $query['terms'] as $term) {
+                $db->group_start();
+                foreach ($searchable as $name) {
+                    $db->or_like($name, $term);
+                }
+                $db->group_end();
+            }
+        };
+
+        $apply();
+        $inner = $db->select('1', false)->limit((int) $cap)->get_compiled_select();
+        $total = (int) $db->query('SELECT COUNT(*) AS c FROM ('.$inner.') counted')->row()->c;
+
+        $apply();
+        foreach ($query['sort'] as [$name, $direction]) {
+            $db->order_by($name, $direction);
+        }
+        if (!in_array('id', array_column($query['sort'], 0), true)) {
+            $db->order_by('id', 'DESC'); // the same order on every page
+        }
+        $rows = $db->limit($query['per_page'], ($query['page'] - 1) * $query['per_page'])->get()->result_array();
+
+        return ['rows' => $rows, 'total' => $total];
     }
 
     /**

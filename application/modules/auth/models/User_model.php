@@ -20,6 +20,8 @@ class User_model extends CI_Model
         // own dependency on the database, not depend on every caller
         // remembering to ask for it.
         $this->load->database();
+        // Who may sign in is never decided on a replica that is behind.
+        $this->db->use_writer();
     }
 
     public function find($id)

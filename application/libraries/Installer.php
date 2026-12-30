@@ -105,7 +105,7 @@ class Installer
         }
 
         if (($params['dbdriver'] ?? '') === 'mysqli') {
-            return $this->state = $this->probe_mysqli($params);
+            return $this->state = ['params' => $params] + $this->probe_mysqli($this->on_write_server($params));
         }
 
         // Any other driver (sqlite3, pdo, ...): let CodeIgniter's own layer try, quietly.
@@ -144,16 +144,22 @@ class Installer
                 $db = ['host' => $v['db_host'], 'user' => $v['db_user'], 'pass' => $v['db_pass'], 'name' => $v['db_name']];
                 $params = DatabaseConfig::params($db);
                 $write = $db;
-                $probe = $this->probe_mysqli($params);
+
+                // With a separate write server in .env, what was typed is the server to read from.
+                $reader = $this->probe_mysqli($params);
+                if ($reader['state'] === 'cannot_connect') {
+                    return ['ok' => false, 'error' => 'Could not connect to the database server: '.$reader['error'], 'steps' => $steps];
+                }
+                $probe = $this->probe_mysqli($this->on_write_server($params));
 
                 if ($probe['state'] === 'cannot_connect') {
-                    return ['ok' => false, 'error' => 'Could not connect to the database server: '.$probe['error'], 'steps' => $steps];
+                    return ['ok' => false, 'error' => 'Could not connect to the database server for writing: '.$probe['error'], 'steps' => $steps];
                 }
                 $state = $probe;
             }
 
             if ($state['state'] === 'no_database') {
-                $error = $this->create_database($params);
+                $error = $this->create_database($this->on_write_server($params));
                 if ($error !== null) {
                     return ['ok' => false, 'error' => $error, 'steps' => $steps];
                 }
@@ -262,6 +268,22 @@ class Installer
         include $file;
 
         return isset($db[$active_group]) && is_array($db[$active_group]) ? $db[$active_group] : null;
+    }
+
+    /**
+     * The connection to check and to make the database on: the write server, if
+     * there is one ($db[...]['write']). The tables follow by themselves, because
+     * CodeIgniter's own connection sends every write there.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
+     */
+    protected function on_write_server(array $params)
+    {
+        require_once BASEPATH.'database/DB_driver.php';
+
+        return CI_DB_driver::writer_params($params);
     }
 
     /**

@@ -68,7 +68,8 @@ class Health extends CI_Controller
         try {
             $this->load->database();
 
-            return $this->db->conn_id !== false && $this->db->simple_query('SELECT 1') !== false;
+            return $this->db->conn_id !== false && $this->db->simple_query('SELECT 1') !== false
+                && $this->db->writer()->simple_query('SELECT 1') !== false;
         } catch (\Throwable $e) {
             return false;
         }

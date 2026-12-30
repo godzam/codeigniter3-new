@@ -51,6 +51,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 	'compress' => FALSE,
 	'stricton' => FALSE,
 	'failover' => array(),
+	// Optional separate server for writing (.env); does nothing while host and port are empty.
+	'write' => array(
+		'hostname' => getenv('DB_WRITE_HOST') ?: '',
+		'port' => getenv('DB_WRITE_PORT') ?: '',
+		'username' => getenv('DB_WRITE_USERNAME') ?: '',
+		'password' => getenv('DB_WRITE_PASSWORD') ?: '',
+		'sticky' => getenv('DB_WRITE_STICKY_SECONDS')
+	),
 	'save_queries' => TRUE
 );
 
@@ -70,7 +78,13 @@ PHP;
             'dsn' => '', 'hostname' => (string) $db['host'], 'username' => (string) $db['user'], 'password' => (string) $db['pass'],
             'database' => (string) $db['name'], 'dbdriver' => 'mysqli', 'dbprefix' => '', 'pconnect' => false,
             'db_debug' => false, 'cache_on' => false, 'cachedir' => '', 'char_set' => 'utf8mb4', 'dbcollat' => 'utf8mb4_unicode_ci',
-            'swap_pre' => '', 'encrypt' => false, 'compress' => false, 'stricton' => false, 'failover' => [], 'save_queries' => true,
+            'swap_pre' => '', 'encrypt' => false, 'compress' => false, 'stricton' => false, 'failover' => [],
+            'write' => [
+                'hostname' => getenv('DB_WRITE_HOST') ?: '', 'port' => getenv('DB_WRITE_PORT') ?: '',
+                'username' => getenv('DB_WRITE_USERNAME') ?: '', 'password' => getenv('DB_WRITE_PASSWORD') ?: '',
+                'sticky' => getenv('DB_WRITE_STICKY_SECONDS'),
+            ],
+            'save_queries' => true,
         ];
     }
 

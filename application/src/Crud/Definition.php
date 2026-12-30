@@ -29,6 +29,10 @@ final class Definition
 
     /** Download formats a module can offer (see App\Export\Exporter). */
     public const EXPORT_FORMATS = ['csv', 'pdf', 'xlsx'];
+
+    /** What the REST API of a module can offer; all but "read" also need the record action. */
+    public const API_ACTIONS = ['read', 'create', 'edit', 'delete'];
+
     public const MAX_OPTIONS = 100;
 
     /**
@@ -93,6 +97,14 @@ final class Definition
         }
         sort($export);
 
+        // What the REST API offers (nothing by default = no API). Not sent = unchanged.
+        if (isset($input['api']) && is_array($input['api'])) {
+            $api = $input['api'];
+        } else {
+            $api = $editing ? ($existing['api'] ?? []) : [];
+        }
+        $api = self::apiActions(['actions' => $actions, 'api' => $api]);
+
         // ---- Fields ------------------------------------------------------
         $rawFields = isset($input['fields']) && is_array($input['fields']) ? array_values($input['fields']) : [];
         if ($rawFields === []) {
@@ -147,6 +159,7 @@ final class Definition
                 'icon' => $icon,
                 'actions' => $actions,
                 'export' => $export,
+                'api' => $api,
                 'fields' => $fields,
             ],
             'errors' => [],
@@ -168,6 +181,19 @@ final class Definition
         }
 
         return array_values(array_intersect(self::ACTIONS, $module['actions']));
+    }
+
+    /**
+     * What the REST API of a module offers right now; empty = the module has no API.
+     * An action the module itself does not have is never available over the API.
+     *
+     * @param array<string, mixed> $module
+     *
+     * @return array<int, string>
+     */
+    public static function apiActions(array $module)
+    {
+        return array_values(array_intersect(self::API_ACTIONS, (array) ($module['api'] ?? []), array_merge(['read'], self::actions($module))));
     }
 
     /**

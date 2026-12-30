@@ -1,7 +1,7 @@
 # CodeIgniter 3 Starter — PHP 8.3+, HMVC, DevelBar
 
 ![CI](https://github.com/godzam/codeigniter3-new/actions/workflows/ci.yml/badge.svg)
-![PHP](https://img.shields.io/badge/PHP-8.3%E2%80%938.5-777bb4)
+![PHP](https://img.shields.io/badge/PHP-8.3%E2%80%938.6-777bb4)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 A ready-to-run [CodeIgniter 3](https://codeigniter.com/userguide3/) starting point for people who want a **classic, lightweight PHP MVC framework** without fighting PHP 8 deprecation warnings, and without spending a few days wiring up modules, auth, a dev toolbar, and modern tooling by hand.
@@ -21,6 +21,7 @@ If you've ever done a fresh CodeIgniter 3 install on PHP 8.2+ and immediately se
 - [Roles & permissions](#roles--permissions)
 - [Tables (DataTables, server-side)](#tables-datatables-server-side)
 - [CRUD generator](#crud-generator)
+- [REST API generator](#rest-api-generator)
 - [Menu builder & page builder](#menu-builder--page-builder)
 - [Login security & audit log](#login-security--audit-log)
 - [Exports](#exports)
@@ -41,11 +42,12 @@ If you've ever done a fresh CodeIgniter 3 install on PHP 8.2+ and immediately se
 
 | | |
 |---|---|
-| **PHP 8.3–8.5 compatible** | CodeIgniter 3's "super object" pattern attaches things like `config`, `benchmark`, and the database driver to controllers/loader/router as properties at *runtime*, which PHP 8.2+ deprecates. This starter declares that pattern explicitly allowed (`#[\AllowDynamicProperties]`) across every core class that needs it, so nothing warns. |
+| **PHP 8.3–8.6 compatible** | CodeIgniter 3's "super object" pattern attaches things like `config`, `benchmark`, and the database driver to controllers/loader/router as properties at *runtime*, which PHP 8.2+ deprecates. This starter declares that pattern explicitly allowed (`#[\AllowDynamicProperties]`) across every core class that needs it, so nothing warns. |
 | **HMVC (Modular Extensions)** | Instead of one flat `application/controllers` + `application/models` + `application/views`, group each feature into its own self-contained module: `application/modules/blog/{controllers,models,views}`. Modules can even call each other. A working example ships in `application/modules/example/`. |
 | **Bootstrap 5 template & theming** | Public, auth, and admin layouts (Bootstrap 5.3, Bootstrap Icons, SweetAlert2 — all vendored, no CDN). An admin **Settings** page controls the primary/secondary colors, light/dark/auto mode, corner roundness, font, sidebar and navbar style, app name and logo — stored in the database, with a live preview. |
 | **Roles & permissions (RBAC)** | Create, edit and delete roles from the admin UI, and tick which permissions each one holds. Permissions are declared per module (`module.action`) and checked with `can()` / `require_permission()`. `super_admin` is the built-in top role: every permission, can't be edited, deleted or created again. |
 | **CRUD generator** | Admin → Generator (super admin) turns a form into a working module: a table, a server-side list, add/edit in a modal, delete, per-module permissions and a menu entry. Choose which of add / edit / delete the module has, per-field validation, uploads with compression, and optional CSV / Excel / PDF export. |
+| **REST API generator** | Tick what a generated module offers over the API and it has JSON endpoints, API keys with their own limits, and documentation with examples and a "Try it" form at `/api/docs` (plus OpenAPI for Postman). |
 | **Server-side DataTables** | Search, sort and paging happen in SQL, mobile first, counting capped for big tables. One helper for every list. |
 | **Login security & audit log** | 5 wrong passwords block the IP address and the account for 1 hour, 3 blocks in a row for 1 day; admins (or the console) lift blocks. Every add / edit / delete, sign-in and block is written to a read-only audit log with the content, secrets hidden. |
 | **Accounts & e-mail** | Optional e-mail verification, "Forgot password?" and Sign in with Google (OpenID Connect with PKCE), all off until switched on in Settings. One-time links are random and stored hashed. |
@@ -64,13 +66,13 @@ If you've ever done a fresh CodeIgniter 3 install on PHP 8.2+ and immediately se
 | **Structured logging** | An opt-in Monolog-backed `Logger` library alongside CI3's native `log_message()`, for when you want multiple handlers or structured context. |
 | **`/health` endpoints** | `/health` (alive) and `/health/ready` (real query, shared cache, writable folders) as JSON for load balancers and uptime monitors. |
 | **Docker** | `Dockerfile` + `docker-compose.yml` (app + MySQL + phpMyAdmin, and Redis with `--profile ha`) for a one-command local environment. |
-| **CI** | GitHub Actions: boots the app and hits real routes and runs PHPUnit on PHP 8.3, 8.4 and 8.5, plus PHPStan and CS-Fixer. Dependabot keeps dependencies current. |
+| **CI** | GitHub Actions: boots the app and hits real routes and runs PHPUnit on PHP 8.3, 8.4, 8.5 and 8.6, plus PHPStan and CS-Fixer. Dependabot keeps dependencies current. |
 
 None of the vendored pieces are exotic — HMVC and DevelBar are the same libraries ([wiredesignz HMVC](https://github.com/5112n4/wiredesignz-codeigniter-modular-extensions) + [DevelBar](https://github.com/JCSama/CodeIgniter-develbar)) that have powered plenty of CodeIgniter 3 apps for years — just vendored in, patched for current PHP, and verified working together, with modern tooling and a real (if minimal) auth system layered on top.
 
 ## Requirements
 
-- **PHP 8.3 or newer** (CI tests 8.3, 8.4 and 8.5), with the `zip` extension for Excel exports
+- **PHP 8.3 or newer** (CI tests 8.3, 8.4, 8.5 and 8.6), with the `zip` extension for Excel exports
 - **[Composer](https://getcomposer.org/)** — only if you install from Git or want to develop the starter itself. The [release ZIP](#quick-start) already contains the packages
 - A web server (Apache, Nginx, [Laragon](https://laragon.org/), [XAMPP](https://www.apachefriends.org/)) — or nothing at all, PHP's built-in server works fine for local development
 - MySQL/MariaDB, or any other database CodeIgniter 3's Query Builder supports — needed for auth/migrations; the homepage and `/example` module work without one
@@ -81,7 +83,7 @@ New to CodeIgniter? The [official CI3 user guide](https://codeigniter.com/usergu
 
 1. **Get the code.** Pick one:
 
-   **Release ZIP, no Composer needed:** download [codeigniter3-new.zip](https://github.com/godzam/codeigniter3-new/releases/latest/download/codeigniter3-new.zip), unzip it and put the contents in your web server's folder. The PHP packages (`vendor/`) are inside, for PHP 8.3, 8.4 and 8.5. Do not use GitHub's green **Code → Download ZIP** button or the "Source code" files on the release page: those do not contain `vendor/`.
+   **Release ZIP, no Composer needed:** download [codeigniter3-new.zip](https://github.com/godzam/codeigniter3-new/releases/latest/download/codeigniter3-new.zip), unzip it and put the contents in your web server's folder. The PHP packages (`vendor/`) are inside, for PHP 8.3, 8.4, 8.5 and 8.6. Do not use GitHub's green **Code → Download ZIP** button or the "Source code" files on the release page: those do not contain `vendor/`.
 
    **From Git, with Composer:**
    ```bash
@@ -153,6 +155,7 @@ application/
     Rbac                          — current role, permission checks, role/user data access
     Datatable                      — server-side DataTables (paging, search, sort, export chunks)
     Crud_store, Crud_rules         — the CRUD generator's storage and validation rules
+    Crud_records, Apikeys           — saving records (admin and API alike), API keys
     Loginguard, Ratelimiter        — login blocking, fixed-window rate limiting
     Audit                           — the audit log (created / updated / deleted / event)
     Mailer, Accountlinks, Usertokens — e-mail, the verification and reset links, their tokens
@@ -166,6 +169,7 @@ application/
     example/                       — working reference HMVC module, safe to delete
     auth/                            — register / login / logout, e-mail links (Account), Google (Google_auth)
     dashboard/, settings/, users/, roles/ — landing page, Settings, user list, roles + permission matrix
+    api/                                — REST API of the generated modules, API keys, /api/docs
     generator/, crud/                 — the CRUD generator (super admin) and the pages it makes (/admin/c/{key})
     security/, audit/                  — blocked IPs/users, audit log viewer
     menus/, pages/                      — menu builder, page builder
@@ -587,7 +591,62 @@ The starter is meant to grow into a large application, so these are built in rat
 - **Housekeeping:** `audit_logs` only grows. Set *Settings → Security → Keep the audit log for (days)* and run `php index.php console prune` nightly from cron; it also drops idle login-lock rows. Deleting is done 2,000 rows at a time so the tables are never locked for long.
 - **Stateless app servers:** nothing else is kept on the server's disk besides the above (settings, roles, menus and modules live in the database).
 
-Not included (so you know): database read replicas / sharding, a job queue, S3 storage, and caching of settings/permissions (they are small queries on every request; role changes apply immediately because nothing is cached).
+### A separate database server for writing
+
+If your MySQL has a primary and a replica, let the application read from the replica and write to the primary. `DB_HOST` is where it reads; add the server for writing to `.env`:
+
+```ini
+DB_HOST=10.0.0.12          # replica: reading
+DB_WRITE_HOST=10.0.0.11    # primary: insert, update, delete, CREATE/ALTER TABLE, transactions
+DB_WRITE_PORT=3306
+# DB_WRITE_USERNAME= / DB_WRITE_PASSWORD=   only if they differ from DB_USERNAME / DB_PASSWORD
+```
+
+A host or a port alone is enough. With both empty nothing changes: one connection does everything. No code has to change either; `$this->db` picks the server per query, raw `query()` calls included.
+
+**`application/config/database.php` made before this feature** needs the `'write' => array(...)` block from `database.php.example` added to `$db['default']`; without it the `DB_WRITE_*` settings are ignored.
+
+**The two servers must replicate.** The application does not copy data from one to the other; set that up in MySQL or at your hosting provider. Two unconnected servers would make everything you save seem to disappear.
+
+A replica is always a little behind, so these read from the write server as well:
+- everything after the first write in a request, transactions, and `SELECT ... FOR UPDATE`;
+- every request that is not a page view (`POST`, `PATCH`, `DELETE`, ...) and the console, so checks before saving see the latest data;
+- the browser or API key that just wrote, for `DB_WRITE_STICKY_SECONDS` (default 10; `0` switches this off). Raise it if your replica is often further behind. Other visitors see the change when the replica has it;
+- sign-in, roles and permissions, API keys, e-mailed links and database sessions. A signed-in page view therefore needs both servers.
+
+In your own code, `$this->db->writer()->get('stock')` reads one thing from the write server, and `$this->db->use_writer()` moves the rest of the request there. Use it before a `SELECT` that calls a stored function which writes: the application cannot see that from the query. `GET /health/ready` checks both servers.
+
+Not included (so you know): setting up the replication itself, spreading reads over several replicas, sharding, a job queue, S3 storage, and caching of settings/permissions (they are small queries on every request; role changes apply immediately because nothing is cached).
+
+## REST API generator
+
+Any module made with the [CRUD generator](#crud-generator) can also have a REST API, for a mobile app or another system. Nothing has an API until you ask for it:
+
+1. **Admin → Generator**, open a module (or make one) and tick **REST API**: Read, Add, Edit, Delete.
+2. **Admin → API → New key**: name the key, tick what it may do per module, and copy it. It is shown once; only its hash is stored.
+3. Open **`/api/docs`**. The documentation is generated from the module's fields, with a curl example for each endpoint and a form to try it. Change the module and the documentation changes with it.
+
+```bash
+curl https://example.com/api/v1/products -H 'Authorization: Bearer ak_...'
+```
+
+| Request | Does | Needs |
+|---|---|---|
+| `GET /api/v1/{module}` | list: `page`, `per_page`, `q`, `sort=-price,name`, `filter[field]=value` | Read |
+| `GET /api/v1/{module}/{id}` | one record | Read |
+| `POST /api/v1/{module}` | add | Add |
+| `PATCH /api/v1/{module}/{id}` | change the fields you send (`PUT` does the same) | Edit |
+| `POST /api/v1/{module}/{id}` | the same as `multipart/form-data`, for files | Edit |
+| `DELETE /api/v1/{module}/{id}` | delete | Delete |
+
+- **Same rules as the admin.** Validation, uploads and the audit log are shared (`Crud_records`); the log names the key. Password fields can be written but are never returned. All other fields are readable, also those hidden from the admin list.
+- **Two layers, like the CRUD permissions.** What the generator switches off is off for every key. Keys do not follow roles: a key reaches every record of the modules it is given, so only `super_admin` can make them.
+- **Limits.** Each key has its own requests per minute (60 by default) and an optional last day. With several servers set `CACHE_DRIVER=redis` so they count together.
+- **Documentation access.** Only super admins see `/api/docs` until you turn on Settings → REST API → *Public API documentation*. `/api/openapi` is the same as an OpenAPI 3.0 file, to import in Postman, Insomnia or a code generator.
+- **Errors** are always JSON: `{"status", "error", "message"}`, plus `"errors"` per field.
+- The key goes in `Authorization: Bearer` or `X-API-Key`, never in the address. There are no CORS headers, so web pages on another domain cannot call the API from the browser: a key in a public page would be readable by everyone. Call it from that site's server.
+
+Existing installs: run `php index.php console migrate` once, for the `api_keys` table.
 
 ## Menu builder & page builder
 

@@ -64,6 +64,13 @@ $autoload['packages'] = array(APPPATH.'third_party/DevelBar');
 // default (config.php) — no database required.
 $autoload['libraries'] = array('session', 'settings', 'template', 'turnstile', 'rbac', 'datatable', 'crud_store', 'audit');
 
+// REST API requests carry their own key and never use a session; without this
+// every API call would leave a new session behind.
+if (strpos(load_class('URI', 'core')->uri_string().'/', 'api/v1/') === 0)
+{
+	$autoload['libraries'] = array_values(array_diff($autoload['libraries'], array('session')));
+}
+
 /*
 | -------------------------------------------------------------------
 |  Auto-load Drivers

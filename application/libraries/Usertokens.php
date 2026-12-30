@@ -129,6 +129,7 @@ class Usertokens
         if (!isset($this->CI->db) || !is_object($this->CI->db) || empty($this->CI->db->conn_id)) {
             $this->CI->load->database();
         }
+        $this->CI->db->use_writer(); // a link can be opened before a replica knows about it
 
         return $this->CI->db;
     }
