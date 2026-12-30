@@ -591,7 +591,32 @@ The starter is meant to grow into a large application, so these are built in rat
 - **Housekeeping:** `audit_logs` only grows. Set *Settings → Security → Keep the audit log for (days)* and run `php index.php console prune` nightly from cron; it also drops idle login-lock rows. Deleting is done 2,000 rows at a time so the tables are never locked for long.
 - **Stateless app servers:** nothing else is kept on the server's disk besides the above (settings, roles, menus and modules live in the database).
 
-Not included (so you know): database read replicas / sharding, a job queue, S3 storage, and caching of settings/permissions (they are small queries on every request; role changes apply immediately because nothing is cached).
+### A separate database server for writing
+
+If your MySQL has a primary and a replica, let the application read from the replica and write to the primary. `DB_HOST` is where it reads; add the server for writing to `.env`:
+
+```ini
+DB_HOST=10.0.0.12          # replica: reading
+DB_WRITE_HOST=10.0.0.11    # primary: insert, update, delete, CREATE/ALTER TABLE, transactions
+DB_WRITE_PORT=3306
+# DB_WRITE_USERNAME= / DB_WRITE_PASSWORD=   only if they differ from DB_USERNAME / DB_PASSWORD
+```
+
+A host or a port alone is enough. With both empty nothing changes: one connection does everything. No code has to change either; `$this->db` picks the server per query, raw `query()` calls included.
+
+**`application/config/database.php` made before this feature** needs the `'write' => array(...)` block from `database.php.example` added to `$db['default']`; without it the `DB_WRITE_*` settings are ignored.
+
+**The two servers must replicate.** The application does not copy data from one to the other; set that up in MySQL or at your hosting provider. Two unconnected servers would make everything you save seem to disappear.
+
+A replica is always a little behind, so these read from the write server as well:
+- everything after the first write in a request, transactions, and `SELECT ... FOR UPDATE`;
+- every request that is not a page view (`POST`, `PATCH`, `DELETE`, ...) and the console, so checks before saving see the latest data;
+- the browser or API key that just wrote, for `DB_WRITE_STICKY_SECONDS` (default 10; `0` switches this off). Raise it if your replica is often further behind. Other visitors see the change when the replica has it;
+- sign-in, roles and permissions, API keys, e-mailed links and database sessions. A signed-in page view therefore needs both servers.
+
+In your own code, `$this->db->writer()->get('stock')` reads one thing from the write server, and `$this->db->use_writer()` moves the rest of the request there. Use it before a `SELECT` that calls a stored function which writes: the application cannot see that from the query. `GET /health/ready` checks both servers.
+
+Not included (so you know): setting up the replication itself, spreading reads over several replicas, sharding, a job queue, S3 storage, and caching of settings/permissions (they are small queries on every request; role changes apply immediately because nothing is cached).
 
 ## REST API generator
 
