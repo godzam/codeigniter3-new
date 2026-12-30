@@ -63,4 +63,6 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+Or create the tag on GitHub's [New release](https://github.com/godzam/codeigniter3-new/releases/new) page; the ZIP is added to that release a few minutes later.
+
 `.github/workflows/release.yml` builds the ZIP with the runtime packages from `composer.lock`, installs it on PHP 8.3, 8.4, 8.5 and 8.6, and publishes it only if all four pass. `scripts/build-zip.sh` builds the same ZIP locally.
